@@ -1,3 +1,4 @@
+
 -- FD: studio_id -> studio_name, studio_location
 CREATE TABLE Studio (
     studio_id INT PRIMARY KEY,
