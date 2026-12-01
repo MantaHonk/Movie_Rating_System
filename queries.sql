@@ -87,3 +87,92 @@ HAVING movie_count > 1
 ORDER BY movie_count DESC;
 
 COMMIT;
+
+-- Queries 8 to 12 write data. Run them in order: Query 12 removes everything
+-- that Queries 8, 9 and 11 add or change, so the sample data ends up unchanged.
+
+-- Query 8: Add a new movie with its studio and lead actor.
+
+START TRANSACTION;
+
+INSERT INTO Studio (studio_id, studio_name, studio_location)
+VALUES (9001, 'Island Films', 'Victoria, BC');
+
+INSERT INTO Movie (movie_id, title, budget, revenue, studio_id)
+VALUES (999001, 'Harbour Lights', 5000000, 999999999, 9001);
+
+INSERT INTO Workers (worker_id, worker_name)
+VALUES (99990001, 'Alex Rivers');
+
+INSERT INTO CastMember (worker_id)
+VALUES (99990001);
+
+INSERT INTO Role (character_played, cast_order, worker_id, movie_id)
+VALUES ('Captain Lee', 0, 99990001, 999001);
+
+COMMIT;
+
+-- Query 9: A new user signs up and rates that movie.
+
+START TRANSACTION;
+
+INSERT INTO User (profile_id, profile_name)
+VALUES (99990001, 'test_user');
+
+INSERT INTO Rates (profile_id, movie_id, rating, rates_timestamp)
+VALUES (99990001, 999001, 8, UTC_TIMESTAMP());
+
+COMMIT;
+
+-- Query 10: Move Toy Story to the new studio, then undo it with ROLLBACK.
+
+START TRANSACTION;
+
+UPDATE Movie
+SET studio_id = 9001
+WHERE movie_id = 862;
+
+SELECT title, studio_id AS studio_before_rollback
+FROM Movie
+WHERE movie_id = 862;
+
+ROLLBACK;
+
+SELECT title, studio_id AS studio_after_rollback
+FROM Movie
+WHERE movie_id = 862;
+
+-- Query 11: The user from Query 9 changes their rating to 10.
+-- FOR UPDATE locks the row, so no one else can change it between the read and the update.
+
+START TRANSACTION;
+
+SELECT rating INTO @r
+FROM Rates
+WHERE profile_id = 99990001 AND movie_id = 999001
+FOR UPDATE;
+
+UPDATE Rates
+SET rating = 10
+WHERE profile_id = 99990001 AND movie_id = 999001 AND rating = @r;
+
+SELECT @r AS old_rating, rating AS new_rating
+FROM Rates
+WHERE profile_id = 99990001 AND movie_id = 999001;
+
+COMMIT;
+
+-- Query 12: Remove the new movie and everything that references it.
+-- Rows that hold a foreign key must be deleted before the rows they point to.
+
+START TRANSACTION;
+
+DELETE FROM Rates WHERE movie_id = 999001;
+DELETE FROM User WHERE profile_id = 99990001;
+DELETE FROM Role WHERE movie_id = 999001;
+DELETE FROM CastMember WHERE worker_id = 99990001;
+DELETE FROM Workers WHERE worker_id = 99990001;
+DELETE FROM Movie WHERE movie_id = 999001;
+DELETE FROM Studio WHERE studio_id = 9001;
+
+COMMIT;
