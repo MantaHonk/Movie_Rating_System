@@ -15,7 +15,9 @@ CREATE TABLE Movie (
     revenue INT,
     imdb_rating FLOAT,
     studio_id INT,
-    FOREIGN KEY (studio_id) REFERENCES Studio(studio_id)
+    FOREIGN KEY (studio_id) REFERENCES Studio(studio_id),
+    CONSTRAINT budget_non_negative CHECK (budget >= 0),
+    CONSTRAINT revenue_non_negative CHECK (revenue >= 0)
 );
 
 
@@ -53,7 +55,9 @@ CREATE TABLE Role (
 CREATE TABLE User (
     profile_id INT PRIMARY KEY,
     profile_name VARCHAR(255),
-    profile_password VARCHAR(255)
+    profile_password VARCHAR(255),
+    CONSTRAINT profile_name_not_empty CHECK (profile_name <> ''),
+    CONSTRAINT profile_password_not_empty CHECK (profile_password <> '')
 );
 
 
@@ -77,5 +81,6 @@ CREATE TABLE Rates (
     rates_timestamp DATETIME,
     PRIMARY KEY (profile_id, movie_id),
     FOREIGN KEY (profile_id) REFERENCES User(profile_id),
-    FOREIGN KEY (movie_id) REFERENCES Movie(movie_id)
+    FOREIGN KEY (movie_id) REFERENCES Movie(movie_id),
+    CONSTRAINT rating CHECK (rating >= 0 AND rating <= 10)
 );
